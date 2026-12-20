@@ -1,0 +1,17 @@
+name: news-test
+on:
+  push:
+    paths: ['.github/workflows/test.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q anthropic
+      - run: test -n "$NEWS_TG_TOKEN" && test -n "$ANTHROPIC_API_KEY" && python3 news.py
+        env:
+          FORCE: '1'
+          FINVIZ_TOKEN: ${{ secrets.FINVIZ_TOKEN }}
+          NEWS_TG_TOKEN: ${{ secrets.NEWS_TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

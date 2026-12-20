@@ -12,6 +12,8 @@ seen = open(SEEN).read().split('\n') if not first else []
 sset = set(seen)
 new = [r for r in items if r['Url'] not in sset]
 new.sort(key=lambda r: r['Date'])
+FORCE = os.environ.get('FORCE') == '1'
+if FORCE: first = False; new = items[:3]
 
 NEG = r"offering|dilut|reverse split|delist|nasdaq notice|non-?compliance|bankrupt|chapter 11|going concern|lawsuit|class action|investigat|downgrade|cuts? guidance|lowers? guidance|misses|net loss widen|resign|terminat|recall|halt|default|warrant|at-the-market|atm program|shelf|layoff|restat|fda (rejects|complete response)|crl\b|fails?|decline"
 POS = r"contract|award|order|approv|partnership|agreement|acquire|record|beats?|raises? guidance|upgrade|launch|expan|patent|grant|clearance|wins?|selected|milestone|profit|surge|buyback|repurchase|dividend|strategic"
@@ -45,13 +47,16 @@ elif new:
     labels = {}
     if os.environ.get('ANTHROPIC_API_KEY'):
         try: labels = ai(new)
-        except Exception as e: print('AI failed, using keywords:', e)
+        except Exception as e:
+            print('AI failed, using keywords:', e)
+            if FORCE: raise
     icon = {'pos': '🟢 إيجابي', 'neg': '🔴 سلبي', 'neu': '⚪ محايد'}
     for i, r in enumerate(new):
         lab, why = labels.get(i) or kw(r['Title'])
-        msg = f"{icon.get(lab, '⚪ محايد')} | {r['Ticker']}\n{r['Title']}\n" + (f"💬 {why}\n" if why else '') + f"🕐 {r['Date']} نيويورك | {r['Source']}\n{r['Url']}"
+        msg = ('🧪 تجربة\n' if FORCE else '') + f"{icon.get(lab, '⚪ محايد')} | {r['Ticker']}\n{r['Title']}\n" + (f"💬 {why}\n" if why else '') + f"🕐 {r['Date']} نيويورك | {r['Source']}\n{r['Url']}"
         data = json.dumps({'chat_id': CHAT, 'text': msg, 'disable_web_page_preview': True}).encode()
         urllib.request.urlopen(urllib.request.Request(f'https://api.telegram.org/bot{TG}/sendMessage', data, {'Content-Type': 'application/json'}), timeout=30).read()
+if FORCE: raise SystemExit
 seen = (seen + [r['Url'] for r in (items if first else new)])[-3000:]
 open(SEEN, 'w').write('\n'.join(x for x in seen if x))
 print(len(items), 'items,', 0 if first else len(new), 'sent')
