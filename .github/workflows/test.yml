@@ -1,0 +1,15 @@
+name: up7-test
+on:
+  push:
+    paths: ['.github/workflows/test.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 up7.py
+        env:
+          FORCE: '1'
+          FINVIZ_TOKEN: ${{ secrets.FINVIZ_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}

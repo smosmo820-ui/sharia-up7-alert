@@ -5,7 +5,8 @@ from zoneinfo import ZoneInfo
 UP = float(os.environ.get('UP_ALERT', '7'))
 now = dt.datetime.now(ZoneInfo('America/New_York'))
 m = now.hour * 60 + now.minute
-if now.weekday() >= 5 or not (570 <= m <= 965): print('market closed', now); raise SystemExit
+FORCE = os.environ.get('FORCE') == '1'
+if not FORCE and (now.weekday() >= 5) or not FORCE and not (570 <= m <= 965): print('market closed', now); raise SystemExit
 U = [l.strip() for l in open('universe.txt') if l.strip()]
 url = ('https://elite.finviz.com/export/screener?type=stocks&v=111&f=ta_change_u7&t=' + ','.join(U)
        + '&auth=' + os.environ['FINVIZ_TOKEN'])
@@ -22,9 +23,9 @@ for r in rows:
 if new:
     new.sort(key=lambda x: -x[0])
     lines = [f"🚀 {r['Ticker']} {chg:+.1f}% | {r['Price']}$ | {r['Industry']}" for chg, r in new]
-    msg = f"7% ⏱ {now:%H:%M} نيويورك ({(now + dt.timedelta(hours=8)):%H:%M} الرياض)\n" + '\n'.join(lines) + '\nتنبيه فقط، مو توصية شراء.'
+    msg = ('🧪 تجربة (بيانات آخر جلسة)\n' if FORCE else '') + f"7% ⏱ {now:%H:%M} نيويورك ({(now + dt.timedelta(hours=8)):%H:%M} الرياض)\n" + '\n'.join(lines) + '\nتنبيه فقط، مو توصية شراء.'
     data = json.dumps({'chat_id': os.environ['TG_CHAT'], 'text': msg}).encode()
     urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN']}/sendMessage",
                            data, {'Content-Type': 'application/json'}), timeout=30).read()
-    open(fn, 'w').write('\n'.join(sorted(sent)))
+    if not FORCE: open(fn, 'w').write('\n'.join(sorted(sent)))
 print(len(rows), 'matches,', len(new), 'new')
