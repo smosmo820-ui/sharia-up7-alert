@@ -8,7 +8,7 @@ m = now.hour * 60 + now.minute
 FORCE = os.environ.get('FORCE') == '1'
 if not FORCE and (now.weekday() >= 5) or not FORCE and not (570 <= m <= 965): print('market closed', now); raise SystemExit
 U = [l.strip() for l in open('universe.txt') if l.strip()]
-url = ('https://elite.finviz.com/export/screener?type=stocks&v=111&f=ta_change_u7&t=' + ','.join(U)
+url = ('https://elite.finviz.com/export/screener?type=stocks&v=141&f=ta_change_u7&t=' + ','.join(U)
        + '&auth=' + os.environ['FINVIZ_TOKEN'])
 rows = list(csv.DictReader(io.StringIO(urllib.request.urlopen(url, timeout=60).read().decode('utf-8', 'replace'))))
 os.makedirs('sent', exist_ok=True)
@@ -22,7 +22,18 @@ for r in rows:
         new.append((chg, r)); sent.add(r['Ticker'])
 if new:
     new.sort(key=lambda x: -x[0])
-    lines = [f"🚀 {r['Ticker']} {chg:+.1f}% | {r['Price']}$ | {r['Industry']}" for chg, r in new]
+    LF = f'sent/news_labels_{now.date()}.json'
+    labs = json.load(open(LF)) if os.path.exists(LF) else {}
+    def rv(r):
+        try: return float(r['Relative Volume'])
+        except Exception: return 0.0
+    lines = [f"🚀 {r['Ticker']} {chg:+.1f}% | {r['Price']}$ | فوليم نسبي {rv(r):.1f}x" for chg, r in new]
+    combo = [(chg, r) for chg, r in new if rv(r) >= 2 and 'pos' in labs.get(r['Ticker'], [])]
+    for chg, r in combo:
+        cm = (f"⭐ إشارة مجمّعة: {r['Ticker']}\n✅ مرتفع {chg:+.1f}% | ✅ فوليم {rv(r):.1f}x | ✅ خبر إيجابي اليوم\n"
+              f"السعر {r['Price']}$\nثلاث إشارات بنفس اليوم، للمراقبة مو توصية.")
+        urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN']}/sendMessage",
+            json.dumps({'chat_id': os.environ['TG_CHAT'], 'text': cm}).encode(), {'Content-Type': 'application/json'}), timeout=30).read()
     msg = ('🧪 تجربة (بيانات آخر جلسة)\n' if FORCE else '') + f"7% ⏱ {now:%H:%M} نيويورك ({(now + dt.timedelta(hours=8)):%H:%M} الرياض)\n" + '\n'.join(lines) + '\nتنبيه فقط، مو توصية شراء.'
     data = json.dumps({'chat_id': os.environ['TG_CHAT'], 'text': msg}).encode()
     urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN']}/sendMessage",

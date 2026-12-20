@@ -53,6 +53,11 @@ elif new:
     icon = {'pos': '🟢 إيجابي', 'neg': '🔴 سلبي', 'neu': '⚪ محايد'}
     for i, r in enumerate(new):
         lab, why = labels.get(i) or kw(r['Title'])
+        if not FORCE:
+            day = dt.datetime.now(ZoneInfo('America/New_York')).date()
+            LF = f'sent/news_labels_{day}.json'
+            L = json.load(open(LF)) if os.path.exists(LF) else {}
+            L.setdefault(r['Ticker'], []).append(lab); json.dump(L, open(LF, 'w'))
         msg = ('🧪 تجربة\n' if FORCE else '') + f"{icon.get(lab, '⚪ محايد')} | {r['Ticker']}\n{r['Title']}\n" + (f"💬 {why}\n" if why else '') + f"🕐 {r['Date']} نيويورك | {r['Source']}\n{r['Url']}"
         data = json.dumps({'chat_id': CHAT, 'text': msg, 'disable_web_page_preview': True}).encode()
         urllib.request.urlopen(urllib.request.Request(f'https://api.telegram.org/bot{TG}/sendMessage', data, {'Content-Type': 'application/json'}), timeout=30).read()
