@@ -5,10 +5,10 @@ FV = os.environ['FINVIZ_TOKEN']; TG = os.environ['NEWS_TG_TOKEN']; CHAT = str(os
 def get(u): return urllib.request.urlopen(u, timeout=60).read().decode('utf-8', 'replace')
 def tg(method, **kw):
     req = urllib.request.Request(f'https://api.telegram.org/bot{TG}/{method}', json.dumps(kw).encode(), {'Content-Type': 'application/json'})
-    return json.loads(urllib.request.urlopen(req, timeout=30).read())
+    return json.loads(urllib.request.urlopen(req, timeout=90).read())
 os.makedirs('sent', exist_ok=True); OFF = 'sent/ask_offset.txt'
 off = int(open(OFF).read()) if os.path.exists(OFF) else 0
-ups = tg('getUpdates', offset=off, timeout=0)['result']
+ups = tg('getUpdates', offset=off, timeout=int(os.environ.get('ASK_POLL', '0')))['result']
 def scr(v, t):
     rows = list(csv.DictReader(io.StringIO(get(f'https://elite.finviz.com/export/screener?type=stocks&v={v}&t={t}&auth={FV}'))))
     return rows[0] if rows else None

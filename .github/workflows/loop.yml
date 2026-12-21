@@ -1,0 +1,28 @@
+name: bots
+on:
+  schedule:
+    - cron: '0 10,13,16,19,22 * * 1-5'   # each run loops up to 5h40m; a new run replaces the old one
+  workflow_dispatch:
+  push:
+    paths: ['loop.py', '.github/workflows/loop.yml']
+permissions:
+  contents: write
+concurrency:
+  group: bots
+  cancel-in-progress: true
+jobs:
+  bots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q anthropic
+      - run: |
+          git config user.name bots && git config user.email bots@users.noreply.github.com
+          python3 -u loop.py
+        env:
+          FINVIZ_TOKEN: ${{ secrets.FINVIZ_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          NEWS_TG_TOKEN: ${{ secrets.NEWS_TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
