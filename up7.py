@@ -7,6 +7,14 @@ now = dt.datetime.now(ZoneInfo('America/New_York'))
 m = now.hour * 60 + now.minute
 FORCE = os.environ.get('FORCE') == '1'
 if not FORCE and (now.weekday() >= 5) or not FORCE and not (570 <= m <= 965): print('market closed', now); raise SystemExit
+# Market-open check from data: skip holidays, early closes and pre-open (latest IWM 5-min bar must be today and fresh)
+if not FORCE:
+    _b = urllib.request.urlopen('https://elite.finviz.com/quote_export.ashx?t=IWM&p=i5&auth=' + os.environ['FINVIZ_TOKEN'], timeout=60).read().decode().strip().split('\n')
+    _reg = [l for l in _b[1:] if '09:30' <= l[11:16] < '16:00']
+    _last = _reg[-1] if _reg else ''
+    if not _last.startswith(now.strftime('%m/%d/%Y')): print('market closed today (holiday)'); raise SystemExit
+    _lm = int(_last[11:13]) * 60 + int(_last[14:16])
+    if m - _lm > 20: print('market closed (early close / no fresh bars)'); raise SystemExit
 U = [l.strip() for l in open('universe.txt') if l.strip()]
 url = ('https://elite.finviz.com/export/screener?type=stocks&v=141&f=ta_change_u7&t=' + ','.join(U)
        + '&auth=' + os.environ['FINVIZ_TOKEN'])
